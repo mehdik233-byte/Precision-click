@@ -4,6 +4,9 @@ import java.util.Calendar
 
 object ClockMath {
 
+    /**
+     * Parses HH:mm:ss.SSS into milliseconds since midnight.
+     */
     fun parseTargetTimeOfDayMillis(text: String): Long {
         val trimmed = text.trim()
         require(trimmed.matches(Regex("""\d{2}:\d{2}:\d{2}\.\d{3}"""))) {
@@ -24,6 +27,10 @@ object ClockMath {
         return ((hours * 60 + minutes) * 60 + seconds) * 1000 + millis
     }
 
+    /**
+     * Finds the next timestamp matching target milliseconds-since-midnight.
+     * If the time already passed today, schedules for tomorrow.
+     */
     fun computeTargetEpochMillis(
         targetTimeOfDayMillis: Long,
         nowEpochMillis: Long = System.currentTimeMillis()
@@ -42,6 +49,9 @@ object ClockMath {
         return candidate
     }
 
+    /**
+     * Maps target epoch time to system monotonic nano timeline.
+     */
     fun targetEpochToElapsedRealtimeNanos(
         targetEpochMillis: Long,
         nowEpochMillis: Long = System.currentTimeMillis(),
