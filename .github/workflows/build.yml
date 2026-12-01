@@ -14,16 +14,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Locate Gradle project
+      - name: Locate or extract project
         shell: bash
         run: |
           if [[ -f "settings.gradle.kts" ]]; then
             echo "PROJECT_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-          else
-            F="$(find . -maxdepth 4 -name settings.gradle.kts -not -path '*/build/*' -print -quit)"
-            [[ -z "$F" ]] && { echo "settings.gradle.kts not found"; exit 1; }
-            echo "PROJECT_DIR=$(dirname "$F")" >> "$GITHUB_ENV"
+            exit 0
           fi
+          ZIP_PATH="$(find . -maxdepth 2 -name '*.zip' -print -quit)"
+          if [[ -z "$ZIP_PATH" ]]; then
+            echo "No settings.gradle.kts and no ZIP found"; exit 1
+          fi
+          echo "Extracting $ZIP_PATH"
+          DEST="$GITHUB_WORKSPACE/_project"
+          rm -rf "$DEST"; mkdir -p "$DEST"
+          unzip -q "$ZIP_PATH" -d "$DEST"
+          if [[ -f "$DEST/settings.gradle.kts" ]]; then
+            PROJECT_DIR="$DEST"
+          else
+            F="$(find "$DEST" -maxdepth 4 -name settings.gradle.kts -print -quit)"
+            [[ -z "$F" ]] && { echo "settings.gradle.kts not found in ZIP"; exit 1; }
+            PROJECT_DIR="$(dirname "$F")"
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
         with:
