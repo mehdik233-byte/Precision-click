@@ -21,42 +21,43 @@ jobs:
 
       - name: Locate or extract project
         run: |
+          set -x
           echo "=== repo root ==="
           ls -la
-          echo "=== all zip files ==="
+          echo "=== zip files ==="
           find . -path ./.git -prune -o -iname '*.zip' -print
 
           if [ -f "settings.gradle.kts" ] || [ -f "settings.gradle" ]; then
+            echo "PROJECT_DIR=." >> "$GITHUB_ENV"
             echo "Source project found in repo root."
             exit 0
           fi
 
           ZIP=$(find . -path ./.git -prune -o -iname '*.zip' -print | head -n 1)
           if [ -z "$ZIP" ]; then
-            echo "::error::No settings.gradle.kts and no ZIP found anywhere in the repo."
+            echo "::error::No settings.gradle(.kts) in root and no ZIP anywhere in the repo."
             exit 1
           fi
 
           echo "Extracting: $ZIP"
+          rm -rf _src
           mkdir -p _src
-          unzip -q -o "$ZIP" -d _src
+          unzip -q -o "$ZIP" -d _src || { echo "::error::unzip failed"; exit 1; }
 
           ROOT="_src"
           if [ ! -f "_src/settings.gradle.kts" ] && [ ! -f "_src/settings.gradle" ]; then
-            NESTED=$(find _src -maxdepth 3 \( -name settings.gradle.kts -o -name settings.gradle \) -print | head -n 1)
+            NESTED=$(find _src -maxdepth 4 \( -name settings.gradle.kts -o -name settings.gradle \) -print | head -n 1)
             if [ -z "$NESTED" ]; then
-              echo "::error::ZIP extracted but no settings.gradle(.kts) inside it."
-              ls -la _src
+              echo "::error::ZIP extracted but contains no settings.gradle(.kts)."
+              find _src -maxdepth 3 | head -n 60
               exit 1
             fi
             ROOT=$(dirname "$NESTED")
           fi
 
           echo "Project root: $ROOT"
-          shopt -s dotglob
-          mv "$ROOT"/* .
-          rm -rf _src
-          ls -la
+          ls -la "$ROOT"
+          echo "PROJECT_DIR=$ROOT" >> "$GITHUB_ENV"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -76,12 +77,13 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build debug APK and run unit tests
+        working-directory: ${{ env.PROJECT_DIR }}
         run: gradle --no-daemon testDebugUnitTest assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: PrecisionClicker-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
