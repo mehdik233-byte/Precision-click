@@ -4,12 +4,14 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
+import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -29,10 +31,11 @@ class OverlayService : Service() {
     private lateinit var windowManager: WindowManager
     private var controlView: View? = null
     private var targetView: View? = null
-    private val executor = Executors.newSingleThreadExecutor()
 
     private var targetX = 300
     private var targetY = 600
+
+    private val executor = Executors.newSingleThreadExecutor()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -101,9 +104,9 @@ class OverlayService : Service() {
             setBackgroundColor(Color.parseColor("#10B981"))
             setTextColor(Color.WHITE)
             setOnClickListener {
-                val targetTimeText = input.text.toString()
-                status.text = "Armed for $targetTimeText"
-                schedulePreciseClick(targetTimeText, status)
+                val targetText = input.text.toString()
+                status.text = "Armed for $targetText"
+                schedulePreciseClick(targetText, status)
             }
         }
 
@@ -177,7 +180,7 @@ class OverlayService : Service() {
                 }
 
                 while (System.nanoTime() < targetNanos) {
-                    // busy-wait for sub-millisecond precision
+                    // busy-wait spin loop for millisecond precision
                 }
 
                 val firedNanos = System.nanoTime()
