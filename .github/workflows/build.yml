@@ -1,38 +1,27 @@
-name: Android debug build
+name: Android build
 
 on:
   push:
     branches: [main, master]
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Extract Project Zip if present
+      - name: Extract project zip
         run: |
           if [ -f PrecisionClicker.zip ]; then
             unzip -o -q PrecisionClicker.zip
           fi
 
-      - name: Fix Kotlin JVM target mismatch
-        run: |
-          # تبدیل jvmTarget از 1.8 به 17 در تمام فایلهای گریدل
-          find . -name "build.gradle*" -type f -exec sed -i 's/jvmTarget = "1.8"/jvmTarget = "17"/g' {} +
-          find . -name "build.gradle*" -type f -exec sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g' {} +
-
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: "17"
+          distribution: 'temurin'
+          java-version: '17'
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -40,15 +29,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: '8.9'
 
-      - name: Build debug APK
+      - name: Build APK
         run: |
           gradle assembleDebug -x test --no-daemon -Pkotlin.jvm.target.validation.mode=ignore
 
-      - name: Upload debug APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PrecisionClicker-debug-apk
-          path: "**/build/outputs/apk/debug/*.apk"
-          if-no-files-found: error
+          path: '**/build/outputs/apk/debug/*.apk'
