@@ -24,14 +24,11 @@ jobs:
       - name: Locate or extract project
         run: |
           set -x
-          echo "=== repo root ==="
           ls -la
-          echo "=== zip files ==="
           find . -path ./.git -prune -o -iname '*.zip' -print
 
           if [ -f "settings.gradle.kts" ] || [ -f "settings.gradle" ]; then
             echo "PROJECT_DIR=." >> "$GITHUB_ENV"
-            echo "Source project found in repo root."
             exit 0
           fi
 
@@ -74,9 +71,9 @@ jobs:
           if [ ! -x "$SDKMANAGER" ]; then
             SDKMANAGER=$(find "$ANDROID_SDK_ROOT" -name sdkmanager -type f | head -n 1)
           fi
-          echo "Using: $SDKMANAGER"
+          echo "sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}"
+          "$SDKMANAGER" "platform-tools" "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -90,7 +87,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: PrecisionClicker-debug-apk
+          name: PrecisionClicker-debug-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
